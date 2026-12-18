@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const moduleFiles = [
   "modules/dns.yaml",
+  "modules/sniffer.yaml",
   "modules/proxy-groups.yaml",
   "modules/rule-providers.yaml",
   "modules/rules.yaml",
@@ -20,6 +21,7 @@ const profiles = [
     outputFile: "mihomo-override_full.yaml",
     moduleFiles: [
       "modules/full-dns.yaml",
+      "modules/sniffer.yaml",
       "modules/full-proxy-groups.yaml",
       "modules/full-rule-providers.yaml",
       "modules/full-rules.yaml",
@@ -422,7 +424,21 @@ function validateDnsPolicies(output, profileName) {
       throw new Error(`${profileName}: direct-cn-domain must not use Cloudflare DNS providers`);
     }
 
-    const directDnsProviders = new Set(["private-domain", "apple-cn-domain", "direct-cn-domain", "cn-domain", "geolocation-cn", "apple-cn", "category-ai-cn", "microsoft", "onedrive"]);
+    const directDnsProviders = new Set([
+      "private-domain",
+      "apple-cn-domain",
+      "direct-cn-domain",
+      "bilibili-domain",
+      "bilibili",
+      "category-game-platforms-download-cn",
+      "category-games-cn",
+      "cn-domain",
+      "geolocation-cn",
+      "apple-cn",
+      "category-ai-cn",
+      "microsoft",
+      "onedrive",
+    ]);
     const routes = [...policy.matchAll(/^      - (.+)$/gmu)].map((match) => match[1]);
     const requiredRoute = directDnsProviders.has(provider) ? "#DIRECT" : "#PROXY";
     if (routes.some((route) => !route.endsWith(requiredRoute))) {
@@ -483,6 +499,57 @@ function validateDnsPolicies(output, profileName) {
     if (!privateIpBlock.includes(`- "${cidr}"`)) {
       throw new Error(`${profileName}: inline private-ip is missing IPv6 fallback range ${cidr}`);
     }
+  }
+}
+
+function validateEnhancements(output, profileName) {
+  for (const setting of [
+    "unified-delay: true",
+    "tcp-concurrent: true",
+    "keep-alive-idle: 600",
+    "keep-alive-interval: 15",
+  ]) {
+    if (!new RegExp(`^${setting}$`, "mu").test(output)) {
+      throw new Error(`${profileName}: missing global performance setting "${setting}"`);
+    }
+  }
+
+  if (!/^  fake-ip-range6: fc00::\/18$/mu.test(output)) {
+    throw new Error(`${profileName}: DNS must configure fake-ip-range6 for IPv6 fake-ip consistency`);
+  }
+
+  const snifferSection = output.match(/^sniffer:\n([\s\S]*?)^proxy-groups:/mu)?.[1] ?? "";
+  if (
+    !/^  enable: true$/mu.test(snifferSection)
+    || !/^  override-destination: false$/mu.test(snifferSection)
+  ) {
+    throw new Error(`${profileName}: sniffer must be enabled with override-destination: false`);
+  }
+
+  const rules = [...output.matchAll(/^  - ([A-Z-]+,[^\n]+)$/gmu)].map((match) => match[1].trim());
+  const quicRule = "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn-domain),(RULE-SET,geolocation-cn),(RULE-SET,cn-ip,no-resolve)))))),REJECT";
+  const quicIndex = rules.indexOf(quicRule);
+  const adsIndex = rules.indexOf("RULE-SET,category-ads-all,AdBlock");
+  const aiIndex = rules.indexOf("RULE-SET,ai-domain,AI");
+  if (quicIndex < 0 || quicIndex <= adsIndex || quicIndex >= aiIndex) {
+    throw new Error(`${profileName}: non-CN QUIC UDP 443 reject rule must follow AdBlock and precede AI/service rules`);
+  }
+
+  const pcdnIndex = rules.indexOf("RULE-SET,bilibili-pcdn-domain,AdBlock");
+  const directCnIndex = rules.indexOf("RULE-SET,direct-cn-domain,DIRECT");
+  const biliIndex = rules.indexOf("RULE-SET,bilibili-domain,Domestic");
+  if (pcdnIndex < 0 || directCnIndex < 0 || biliIndex < 0 || pcdnIndex >= directCnIndex || pcdnIndex >= biliIndex) {
+    throw new Error(`${profileName}: bilibili-pcdn-domain must precede direct-cn-domain and bilibili-domain`);
+  }
+
+  const gameDownloadIndex = rules.indexOf("RULE-SET,category-game-platforms-download-cn,Domestic");
+  const gameCnIndex = rules.indexOf("RULE-SET,category-games-cn,Domestic");
+  if (gameDownloadIndex < 0 || gameCnIndex < 0) {
+    throw new Error(`${profileName}: missing China game download / CN game direct rules`);
+  }
+  const steamIndex = rules.indexOf("RULE-SET,steam,Game");
+  if (steamIndex >= 0 && (gameDownloadIndex >= steamIndex || gameCnIndex >= steamIndex)) {
+    throw new Error(`${profileName}: China game download / CN game rules must precede steam Game routing`);
   }
 }
 
@@ -558,6 +625,7 @@ function build(profile) {
   validateParsecRouting(output, profile.name);
   validateRuleMirror(output, profile.name);
   validateDnsPolicies(output, profile.name);
+  validateEnhancements(output, profile.name);
   return output;
 }
 

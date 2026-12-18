@@ -9,10 +9,12 @@ Modular Mihomo override rules for Sparkle. This repository keeps routing, DNS po
   - `mihomo-override_full.yaml`: expanded profile with Apple CN/Global, Microsoft/OneDrive, TikTok, X/Twitter, Instagram, Reddit, Game, and extra AI routing.
 - Clean strategy group names such as `PROXY`, `Auto`, `Anime1`, `AI`, `AdBlock`, `Domestic`, and `Final`.
 - PNG proxy group icons from `icons/`, referenced through GitHub raw URLs.
-- Inline custom domain rules under `rules/` for Anime1, AI, Apple CN, direct CN, direct global, X, Instagram, and Reddit.
-- Remote MetaCubeX MRS rule providers for common services, China geosite/geoip, private IP, ads, and game platforms.
+- Inline custom domain rules under `rules/` for Anime1, AI, Apple CN, Bilibili, Bilibili PCDN, direct CN, direct global, X, Instagram, and Reddit.
+- Remote MetaCubeX MRS rule providers for private domains/IPs, common services, China geosite/geoip, China game download/game CDNs, ads, and game platforms.
+- Domain sniffer (`modules/sniffer.yaml`) enabled in safe mode (`override-destination: false`, `force-dns-mapping: true`, `parse-pure-ip: true`) with `skip-domain` and private `skip-dst-address` exclusions.
+- Global connection tuning (`unified-delay`, `tcp-concurrent`, TCP keep-alive) and non-China QUIC (`UDP/443`) rejection for better stability over TCP-based self-hosted proxies.
 - Process-aware Parsec routing: private and mainland China peer IPs use `DIRECT`, all other Parsec traffic uses `PROXY`, and Parsec STUN remains direct for P2P negotiation.
-- DNS policy using `fake-ip`, AliDNS/DNSPod DoH for private, China, Apple CN, mainland China AI, and general Microsoft/OneDrive rules, and Cloudflare/Google DoH for AI and other proxied or global rules.
+- DNS policy using `fake-ip` (with IPv6 `fake-ip-range6: fc00::/18`), AliDNS/DNSPod DoH for private, China, Bilibili, China game downloads, mainland China AI, Apple CN, and general Microsoft/OneDrive rules, and Cloudflare/Google DoH for AI and other proxied or global rules.
 - Explicitly closed LAN access and routed DNS transports (`#DIRECT` for bootstrap and direct-DNS exceptions, and `#PROXY` for AI and other global queries). AI DNS policies precede Microsoft/OneDrive so overlapping services such as Copilot keep using proxy DNS.
 
 ## Profile Differences
@@ -22,6 +24,7 @@ Modular Mihomo override rules for Sparkle. This repository keeps routing, DNS po
 `mihomo-override.yaml` is built from:
 
 - `modules/dns.yaml`
+- `modules/sniffer.yaml`
 - `modules/proxy-groups.yaml`
 - `modules/rule-providers.yaml`
 - `modules/rules.yaml`
@@ -43,6 +46,7 @@ Google and GitHub default to the `AI` group so Gemini and Copilot authentication
 `mihomo-override_full.yaml` is built from:
 
 - `modules/full-dns.yaml`
+- `modules/sniffer.yaml`
 - `modules/full-proxy-groups.yaml`
 - `modules/full-rule-providers.yaml`
 - `modules/full-rules.yaml`
@@ -92,11 +96,14 @@ Full also adds rule providers for `anthropic`, `apple-cn`, `apple`, `microsoft`,
 │   ├── full-rules.yaml
 │   ├── proxy-groups.yaml
 │   ├── rule-providers.yaml
-│   └── rules.yaml
+│   ├── rules.yaml
+│   └── sniffer.yaml
 ├── rules/
 │   ├── anime1.yaml
 │   ├── ai.yaml
 │   ├── apple-cn.yaml
+│   ├── bilibili-pcdn.yaml
+│   ├── bilibili.yaml
 │   ├── direct-cn.yaml
 │   ├── direct-global.yaml
 │   ├── instagram.yaml
@@ -142,7 +149,8 @@ Supported values are `direct`, `gh-proxy`, and `jsdelivr`. Use the same value wi
 - the Anime1 group is an automatic group with strict Japanese-node exclusion, no unrestricted fallback, and representative JP/non-JP node-name coverage
 - rules contain no duplicates, end in exactly one `MATCH`, and IP rules use `no-resolve`
 - Parsec process rules enter an ordered private/CN-IP/direct-else-proxy sub-rule, while only its STUN endpoints receive unconditional direct exceptions
-- encrypted DNS bootstrap, closed LAN access, and explicit direct-exception/proxy DNS routes
+- encrypted DNS bootstrap, `fake-ip-range6`, closed LAN access, safe `sniffer` mode, global connection tuning, and explicit direct-exception/proxy DNS routes
+- non-China QUIC (`UDP/443`) reject placement, Bilibili PCDN precedence over `direct-cn-domain` and `bilibili-domain`, and China game download/game direct precedence over `Game`
 - cases in `tests/cases.yaml` reference valid rules in the full profile
 - inline-domain cases resolve to the expected first matching inline provider and outbound
 

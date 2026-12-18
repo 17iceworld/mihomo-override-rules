@@ -12,10 +12,12 @@ rules:
   - SUB-RULE,(PROCESS-NAME,pservice.exe),parsec-routing
   - SUB-RULE,(PROCESS-NAME,parsecd),parsec-routing
   - RULE-SET,apple-cn-domain,Apple CN
+  - RULE-SET,bilibili-pcdn-domain,AdBlock
   - RULE-SET,direct-cn-domain,DIRECT
   - RULE-SET,anime1-domain,Anime1
   - RULE-SET,category-ads-all,AdBlock
   - RULE-SET,category-ai-cn,Domestic
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn-domain),(RULE-SET,geolocation-cn),(RULE-SET,cn-ip,no-resolve)))))),REJECT
   - RULE-SET,ai-domain,AI
   - RULE-SET,category-ai-!cn,AI
   - RULE-SET,openai,AI
@@ -36,12 +38,16 @@ rules:
   - RULE-SET,instagram,Instagram
   - RULE-SET,reddit-domain,Reddit
   - RULE-SET,reddit,Reddit
+  - RULE-SET,category-game-platforms-download-cn,Domestic
+  - RULE-SET,category-games-cn,Domestic
   - RULE-SET,steam,Game
   - RULE-SET,epicgames,Game
   - RULE-SET,xbox,Game
   - RULE-SET,playstation,Game
   - RULE-SET,nintendo,Game
   - RULE-SET,category-games,Game
+  - RULE-SET,bilibili-domain,Domestic
+  - RULE-SET,bilibili,Domestic
   - RULE-SET,cn-domain,Domestic
   - RULE-SET,geolocation-cn,Domestic
   - RULE-SET,cn-ip,Domestic,no-resolve

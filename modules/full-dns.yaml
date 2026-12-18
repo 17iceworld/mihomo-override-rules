@@ -2,6 +2,10 @@ allow-lan: false
 ipv6: true
 mode: rule
 find-process-mode: strict
+unified-delay: true
+tcp-concurrent: true
+keep-alive-idle: 600
+keep-alive-interval: 15
 profile:
   store-selected: true
   store-fake-ip: true
@@ -16,17 +20,24 @@ dns:
   ipv6: true
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fc00::/18
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
     - "*.lan"
     - "*.local"
     - "*.localhost"
     - "*.home.arpa"
+    - "+.in-addr.arpa"
+    - "+.ip6.arpa"
     - "localhost.ptlogin2.qq.com"
+    - "localhost.sec.qq.com"
+    - "localhost.*.weixin.qq.com"
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "+.stun.*.*"
     - "+.stun.*.*.*"
+    - "tailscale.com"
+    - "*.tailscale.com"
     - "+.ntp.org"
     - "+.pool.ntp.org"
     - "time.*.com"
@@ -87,6 +98,18 @@ dns:
     "rule-set:direct-global-domain":
       - https://cloudflare-dns.com/dns-query#PROXY
       - https://dns.google/dns-query#PROXY
+    "rule-set:bilibili-domain":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:bilibili":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:category-game-platforms-download-cn":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:category-games-cn":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
     "rule-set:cn-domain":
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT

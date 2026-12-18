@@ -4,6 +4,10 @@ allow-lan: false
 ipv6: true
 mode: rule
 find-process-mode: strict
+unified-delay: true
+tcp-concurrent: true
+keep-alive-idle: 600
+keep-alive-interval: 15
 profile:
   store-selected: true
   store-fake-ip: true
@@ -18,17 +22,24 @@ dns:
   ipv6: true
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fc00::/18
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
     - "*.lan"
     - "*.local"
     - "*.localhost"
     - "*.home.arpa"
+    - "+.in-addr.arpa"
+    - "+.ip6.arpa"
     - "localhost.ptlogin2.qq.com"
+    - "localhost.sec.qq.com"
+    - "localhost.*.weixin.qq.com"
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "+.stun.*.*"
     - "+.stun.*.*.*"
+    - "tailscale.com"
+    - "*.tailscale.com"
     - "+.ntp.org"
     - "+.pool.ntp.org"
     - "time.*.com"
@@ -89,6 +100,18 @@ dns:
     "rule-set:direct-global-domain":
       - https://cloudflare-dns.com/dns-query#PROXY
       - https://dns.google/dns-query#PROXY
+    "rule-set:bilibili-domain":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:bilibili":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:category-game-platforms-download-cn":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "rule-set:category-games-cn":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
     "rule-set:cn-domain":
       - https://dns.alidns.com/dns-query#DIRECT
       - https://doh.pub/dns-query#DIRECT
@@ -179,6 +202,38 @@ dns:
     "rule-set:geolocation-!cn":
       - https://cloudflare-dns.com/dns-query#PROXY
       - https://dns.google/dns-query#PROXY
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: false
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "dlg.io.mi.com"
+    - "+.push.apple.com"
+    - "localhost"
+    - "*.lan"
+    - "*.local"
+    - "*.home.arpa"
+  skip-dst-address:
+    - "10.0.0.0/8"
+    - "100.64.0.0/10"
+    - "127.0.0.0/8"
+    - "169.254.0.0/16"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "::1/128"
+    - "fc00::/7"
+    - "fe80::/10"
 
 proxy-groups:
   - name: "Auto"
@@ -328,13 +383,13 @@ proxy-groups:
 
 rule-providers:
   private-domain:
-    type: inline
+    type: http
     behavior: domain
-    payload:
-      - "localhost"
-      - "*.local"
-      - "*.lan"
-      - "*.home.arpa"
+    format: mrs
+    path: ./ruleset/private-domain.mrs
+    url: https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+    path-in-bundle: geo/geosite/private.mrs
+    interval: 86400
   private-ip:
     type: inline
     behavior: ipcidr
@@ -441,6 +496,36 @@ rule-providers:
       - ".grok.com"
       - ".grokipedia.com"
       - "grok.x.com"
+      - ".openrouter.ai"
+      - ".groq.com"
+      - ".mistral.ai"
+      - ".huggingface.co"
+      - ".cerebras.ai"
+      - ".v0.dev"
+      - ".lovable.dev"
+  bilibili-pcdn-domain:
+    type: inline
+    behavior: domain
+    payload:
+      - "+.mcdn.bilivideo.com"
+      - "+.mcdn.bilivideo.cn"
+  bilibili-domain:
+    type: inline
+    behavior: domain
+    payload:
+      - "+.bilibili.com"
+      - "+.bilivideo.com"
+      - "+.hdslb.com"
+      - "+.biliapi.net"
+      - "+.biliapi.com"
+      - "+.acgvideo.com"
+      - "+.acg.tv"
+      - "+.b23.tv"
+      - "+.szbdyd.com"
+      - "+.biligame.com"
+      - "+.biligame.net"
+      - "+.im9.com"
+      - "+.mincdn.com"
   x-domain:
     type: inline
     behavior: domain
@@ -708,6 +793,30 @@ rule-providers:
     url: https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
     path-in-bundle: geo/geoip/private.mrs
     interval: 86400
+  bilibili:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/bilibili.mrs
+    url: https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bilibili.mrs
+    path-in-bundle: geo/geosite/bilibili.mrs
+    interval: 86400
+  category-game-platforms-download-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/category-game-platforms-download@cn.mrs
+    url: https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-game-platforms-download@cn.mrs
+    path-in-bundle: geo/geosite/category-game-platforms-download@cn.mrs
+    interval: 86400
+  category-games-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/category-games@cn.mrs
+    url: https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-games@cn.mrs
+    path-in-bundle: geo/geosite/category-games@cn.mrs
+    interval: 86400
   cn-domain:
     type: http
     behavior: domain
@@ -739,10 +848,12 @@ rules:
   - SUB-RULE,(PROCESS-NAME,pservice.exe),parsec-routing
   - SUB-RULE,(PROCESS-NAME,parsecd),parsec-routing
   - RULE-SET,apple-cn-domain,Apple CN
+  - RULE-SET,bilibili-pcdn-domain,AdBlock
   - RULE-SET,direct-cn-domain,DIRECT
   - RULE-SET,anime1-domain,Anime1
   - RULE-SET,category-ads-all,AdBlock
   - RULE-SET,category-ai-cn,Domestic
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn-domain),(RULE-SET,geolocation-cn),(RULE-SET,cn-ip,no-resolve)))))),REJECT
   - RULE-SET,ai-domain,AI
   - RULE-SET,category-ai-!cn,AI
   - RULE-SET,openai,AI
@@ -763,12 +874,16 @@ rules:
   - RULE-SET,instagram,Instagram
   - RULE-SET,reddit-domain,Reddit
   - RULE-SET,reddit,Reddit
+  - RULE-SET,category-game-platforms-download-cn,Domestic
+  - RULE-SET,category-games-cn,Domestic
   - RULE-SET,steam,Game
   - RULE-SET,epicgames,Game
   - RULE-SET,xbox,Game
   - RULE-SET,playstation,Game
   - RULE-SET,nintendo,Game
   - RULE-SET,category-games,Game
+  - RULE-SET,bilibili-domain,Domestic
+  - RULE-SET,bilibili,Domestic
   - RULE-SET,cn-domain,Domestic
   - RULE-SET,geolocation-cn,Domestic
   - RULE-SET,cn-ip,Domestic,no-resolve

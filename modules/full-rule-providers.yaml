@@ -1,12 +1,12 @@
 rule-providers:
   private-domain:
-    type: inline
+    type: http
     behavior: domain
-    payload:
-      - "localhost"
-      - "*.local"
-      - "*.lan"
-      - "*.home.arpa"
+    format: mrs
+    path: ./ruleset/private-domain.mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+    path-in-bundle: geo/geosite/private.mrs
+    interval: 86400
   private-ip:
     type: inline
     behavior: ipcidr
@@ -51,6 +51,14 @@ rule-providers:
     type: inline
     behavior: domain
     payload-from: rules/ai.yaml
+  bilibili-pcdn-domain:
+    type: inline
+    behavior: domain
+    payload-from: rules/bilibili-pcdn.yaml
+  bilibili-domain:
+    type: inline
+    behavior: domain
+    payload-from: rules/bilibili.yaml
   x-domain:
     type: inline
     behavior: domain
@@ -294,6 +302,30 @@ rule-providers:
     path: ./ruleset/private.mrs
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
     path-in-bundle: geo/geoip/private.mrs
+    interval: 86400
+  bilibili:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/bilibili.mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bilibili.mrs
+    path-in-bundle: geo/geosite/bilibili.mrs
+    interval: 86400
+  category-game-platforms-download-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/category-game-platforms-download@cn.mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-game-platforms-download@cn.mrs
+    path-in-bundle: geo/geosite/category-game-platforms-download@cn.mrs
+    interval: 86400
+  category-games-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/category-games@cn.mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-games@cn.mrs
+    path-in-bundle: geo/geosite/category-games@cn.mrs
     interval: 86400
   cn-domain:
     type: http
