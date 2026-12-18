@@ -4,9 +4,10 @@ Modular Mihomo override rules for Sparkle. This repository keeps routing, DNS po
 
 ## What This Includes
 
-- Two generated overrides:
+- Three generated overrides:
   - `mihomo-override.yaml`: light profile for common AI, Google, YouTube, Telegram, GitHub/GitLab, domestic, non-China, private, ad-block, and final routing.
   - `mihomo-override_full.yaml`: expanded profile with Apple CN/Global, Microsoft/OneDrive, TikTok, X/Twitter, Instagram, Reddit, Game, and extra AI routing.
+  - `verge-override.yaml`: lightweight Clash Verge Rev Merge override (7 core groups, omits `allow-lan` and `mode` so Verge UI controls remain active, keeps full DNS leak protection, safe `sniffer`, Parsec, Anime1, Bilibili PCDN, QUIC reject, and China game download direct routing).
 - Clean strategy group names such as `PROXY`, `Auto`, `Anime1`, `AI`, `AdBlock`, `Domestic`, and `Final`.
 - PNG proxy group icons from `icons/`, referenced through GitHub raw URLs.
 - Inline custom domain rules under `rules/` for Anime1, AI, Apple CN, Bilibili, Bilibili PCDN, direct CN, direct global, X, Instagram, and Reddit.
@@ -66,6 +67,7 @@ Full also adds rule providers for `anthropic`, `apple-cn`, `apple`, `microsoft`,
 ├── README.md
 ├── mihomo-override.yaml
 ├── mihomo-override_full.yaml
+├── verge-override.yaml
 ├── icons/
 │   ├── adblock.png
 │   ├── ai.png
@@ -97,7 +99,10 @@ Full also adds rule providers for `anthropic`, `apple-cn`, `apple`, `microsoft`,
 │   ├── proxy-groups.yaml
 │   ├── rule-providers.yaml
 │   ├── rules.yaml
-│   └── sniffer.yaml
+│   ├── sniffer.yaml
+│   ├── verge-dns.yaml
+│   ├── verge-proxy-groups.yaml
+│   └── verge-rules.yaml
 ├── rules/
 │   ├── anime1.yaml
 │   ├── ai.yaml

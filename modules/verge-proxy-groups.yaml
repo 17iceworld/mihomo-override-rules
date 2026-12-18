@@ -1,0 +1,55 @@
+proxy-groups:
+  - name: "Auto"
+    type: url-test
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/auto.png?v=20260717
+    include-all: true
+    exclude-type: direct
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    timeout: 5000
+    tolerance: 50
+    lazy: true
+  - name: "PROXY"
+    type: select
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/proxy.png?v=20260717
+    include-all: true
+    proxies:
+      - "Auto"
+  - name: "Anime1"
+    type: url-test
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/anime1.png?v=20260724-2
+    include-all: true
+    exclude-filter: "(?i)🇯🇵|日本|東京|大阪|名古屋|福岡|札幌|沖縄|沖繩|JP|JPN|Japan|Tokyo|Osaka|Nagoya|Fukuoka|Sapporo|Okinawa"
+    exclude-type: direct
+    empty-fallback: REJECT
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    timeout: 5000
+    tolerance: 50
+    lazy: true
+  - name: "AI"
+    type: select
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/ai.png?v=20260717
+    proxies:
+      - "PROXY"
+      - "Auto"
+    include-all: true
+  - name: "AdBlock"
+    type: select
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/adblock.png?v=20260717
+    proxies:
+      - REJECT
+      - DIRECT
+  - name: "Domestic"
+    type: select
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/domestic.png?v=20260717
+    proxies:
+      - DIRECT
+      - "PROXY"
+      - "Auto"
+  - name: "Final"
+    type: select
+    icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/final.png?v=20260717
+    proxies:
+      - "PROXY"
+      - "Auto"

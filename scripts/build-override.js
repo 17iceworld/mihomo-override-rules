@@ -27,6 +27,17 @@ const profiles = [
       "modules/full-rules.yaml",
     ],
   },
+  {
+    name: "verge",
+    outputFile: "verge-override.yaml",
+    moduleFiles: [
+      "modules/verge-dns.yaml",
+      "modules/sniffer.yaml",
+      "modules/verge-proxy-groups.yaml",
+      "modules/rule-providers.yaml",
+      "modules/verge-rules.yaml",
+    ],
+  },
 ];
 const rawGitHubPrefix = "https://raw.githubusercontent.com/";
 const ghProxyPrefix = "https://gh-proxy.org/";
@@ -461,7 +472,11 @@ function validateDnsPolicies(output, profileName) {
     }
   }
 
-  if (!/^allow-lan: false$/mu.test(output)) {
+  if (profileName === "verge") {
+    if (/^allow-lan:/mu.test(output) || /^mode:/mu.test(output)) {
+      throw new Error(`${profileName}: verge profile must omit allow-lan and mode so Clash Verge Rev UI controls them`);
+    }
+  } else if (!/^allow-lan: false$/mu.test(output)) {
     throw new Error(`${profileName}: allow-lan must be false`);
   }
   if (!/^  respect-rules: true$/mu.test(output) || !/^  prefer-h3: false$/mu.test(output)) {
