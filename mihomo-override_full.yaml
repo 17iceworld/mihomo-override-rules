@@ -294,6 +294,7 @@ proxy-groups:
     type: select
     icon: https://raw.githubusercontent.com/17iceworld/mihomo-override-rules/main/icons/youtube.png?v=20260717
     proxies:
+      - "Google"
       - "PROXY"
       - "Auto"
   - name: "Google"

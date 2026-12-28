@@ -20,10 +20,10 @@ rules:
   - RULE-SET,ai-domain,AI
   - RULE-SET,category-ai-!cn,AI
   - RULE-SET,openai,AI
+  - RULE-SET,youtube,PROXY
   - RULE-SET,google,AI
   - RULE-SET,github,AI
   - RULE-SET,gitlab,AI
-  - RULE-SET,youtube,PROXY
   - RULE-SET,telegram,PROXY
   - RULE-SET,bilibili-domain,Domestic
   - RULE-SET,bilibili,Domestic

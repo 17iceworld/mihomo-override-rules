@@ -181,6 +181,12 @@ function validateRuleSafety(output, profileName) {
     throw new Error(`${profileName}: rules must contain exactly one final MATCH rule`);
   }
 
+  const youtubeIndex = rules.findIndex((rule) => rule.startsWith("RULE-SET,youtube,"));
+  const googleIndex = rules.findIndex((rule) => rule.startsWith("RULE-SET,google,"));
+  if (youtubeIndex >= 0 && googleIndex >= 0 && youtubeIndex > googleIndex) {
+    throw new Error(`${profileName}: RULE-SET,youtube must precede RULE-SET,google so youtube is not shadowed`);
+  }
+
   const providerBlocks = ruleProviderBlocks(output);
   for (const rule of rules) {
     const [type, provider, _outbound, ...options] = rule.split(",");
@@ -303,6 +309,9 @@ function validateProxyGroups(output, profileName) {
     if (groups.has(name) && groups.get(name)?.[0] !== "AI") {
       throw new Error(`${profileName}: ${name} must inherit AI first for authentication exit consistency`);
     }
+  }
+  if (groups.has("YouTube") && groups.has("Google") && groups.get("YouTube")?.[0] !== "Google") {
+    throw new Error(`${profileName}: YouTube must inherit Google first for logged-in search and auth exit consistency`);
   }
 }
 
