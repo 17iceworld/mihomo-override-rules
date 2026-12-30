@@ -21,6 +21,7 @@
 | 缓存 | 规则提供者离线、缓存过期、离线启动 | 有缓存时正常启动；无缓存时明确失败而非放行敏感流量 |
 | 兼容 | STUN、局域网域名、系统联网检测、AI、GitHub、流媒体、游戏 | 规则命中预期组，应用功能正常 |
 | Parsec | 分别连接局域网、中国大陆公网与境外公网主机 | STUN 直连；局域网/中国对端串流走 DIRECT；境外对端串流走 PROXY |
+| RustDesk | 登录/检查更新并连接国内、局域网或 Tailscale 对端设备 | `admin.rustdesk.com`/`api.rustdesk.com` 走 PROXY；STUN（含 UDP/443 `stun.nextcloud.com`）、`rs-ny.rustdesk.com` 与国内/局域网/Tailscale 对端连接走 DIRECT，且不上报代理节点 IP |
 | 暴露面 | 从同一局域网另一设备探测代理端口 | 无法连接 |
 
 ## 性能记录

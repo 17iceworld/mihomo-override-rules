@@ -3,6 +3,10 @@ sub-rules:
     - RULE-SET,private-ip,DIRECT,no-resolve
     - RULE-SET,cn-ip,DIRECT,no-resolve
     - MATCH,PROXY
+  rustdesk-routing:
+    - DOMAIN,admin.rustdesk.com,PROXY
+    - DOMAIN,api.rustdesk.com,PROXY
+    - MATCH,DIRECT
 rules:
   - RULE-SET,private-domain,DIRECT
   - RULE-SET,private-ip,DIRECT,no-resolve
@@ -11,6 +15,8 @@ rules:
   - SUB-RULE,(PROCESS-NAME,parsecd.exe),parsec-routing
   - SUB-RULE,(PROCESS-NAME,pservice.exe),parsec-routing
   - SUB-RULE,(PROCESS-NAME,parsecd),parsec-routing
+  - SUB-RULE,(PROCESS-NAME,rustdesk.exe),rustdesk-routing
+  - SUB-RULE,(PROCESS-NAME,rustdesk),rustdesk-routing
   - RULE-SET,bilibili-pcdn-domain,AdBlock
   - RULE-SET,direct-cn-domain,DIRECT
   - RULE-SET,anime1-domain,Anime1

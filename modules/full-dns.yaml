@@ -38,6 +38,8 @@ dns:
     - "+.stun.*.*.*"
     - "tailscale.com"
     - "*.tailscale.com"
+    - "+.ts.net"
+    - "rs-ny.rustdesk.com"
     - "+.ntp.org"
     - "+.pool.ntp.org"
     - "time.*.com"

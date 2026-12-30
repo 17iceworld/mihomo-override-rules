@@ -7,7 +7,7 @@ Modular Mihomo override rules for Sparkle. This repository keeps routing, DNS po
 - Three generated overrides:
   - `mihomo-override.yaml`: light profile for common AI, Google, YouTube, Telegram, GitHub/GitLab, domestic, non-China, private, ad-block, and final routing.
   - `mihomo-override_full.yaml`: expanded profile with Apple CN/Global, Microsoft/OneDrive, TikTok, X/Twitter, Instagram, Reddit, Game, and extra AI routing.
-  - `verge-override.yaml`: lightweight Clash Verge Rev Merge override (7 core groups, omits `allow-lan` and `mode` so Verge UI controls remain active, keeps full DNS leak protection, safe `sniffer`, Parsec, Anime1, Bilibili PCDN, QUIC reject, and China game download direct routing).
+  - `verge-override.yaml`: lightweight Clash Verge Rev Merge override (7 core groups, omits `allow-lan` and `mode` so Verge UI controls remain active, keeps full DNS leak protection, safe `sniffer`, Parsec, RustDesk, Anime1, Bilibili PCDN, QUIC reject, and China game download direct routing).
 - Clean strategy group names such as `PROXY`, `Auto`, `Anime1`, `AI`, `AdBlock`, `Domestic`, and `Final`.
 - PNG proxy group icons from `icons/`, referenced through GitHub raw URLs.
 - Inline custom domain rules under `rules/` for Anime1, AI, Apple CN, Bilibili, Bilibili PCDN, direct CN, direct global, X, Instagram, and Reddit.
@@ -15,6 +15,7 @@ Modular Mihomo override rules for Sparkle. This repository keeps routing, DNS po
 - Domain sniffer (`modules/sniffer.yaml`) enabled in safe mode (`override-destination: false`, `force-dns-mapping: true`, `parse-pure-ip: true`) with `skip-domain` and private `skip-dst-address` exclusions.
 - Global connection tuning (`unified-delay`, `tcp-concurrent`, TCP keep-alive) and non-China QUIC (`UDP/443`) rejection for better stability over TCP-based self-hosted proxies.
 - Process-aware Parsec routing: private and mainland China peer IPs use `DIRECT`, all other Parsec traffic uses `PROXY`, and Parsec STUN remains direct for P2P negotiation.
+- Process-aware RustDesk routing: `admin.rustdesk.com` and `api.rustdesk.com` use `PROXY`, while STUN (including UDP/443), rendezvous, and peer traffic use `DIRECT`, with `rs-ny.rustdesk.com` and `+.ts.net` added to `fake-ip-filter`.
 - DNS policy using `fake-ip` (with IPv6 `fake-ip-range6: fc00::/18`), AliDNS/DNSPod DoH for private, China, Bilibili, China game downloads, mainland China AI, Apple CN, and general Microsoft/OneDrive rules, and Cloudflare/Google DoH for AI and other proxied or global rules.
 - Explicitly closed LAN access and routed DNS transports (`#DIRECT` for bootstrap and direct-DNS exceptions, and `#PROXY` for AI and other global queries). AI DNS policies precede Microsoft/OneDrive so overlapping services such as Copilot keep using proxy DNS.
 
@@ -154,6 +155,7 @@ Supported values are `direct`, `gh-proxy`, and `jsdelivr`. Use the same value wi
 - the Anime1 group is an automatic group with strict Japanese-node exclusion, no unrestricted fallback, and representative JP/non-JP node-name coverage
 - rules contain no duplicates, end in exactly one `MATCH`, and IP rules use `no-resolve`
 - Parsec process rules enter an ordered private/CN-IP/direct-else-proxy sub-rule, while only its STUN endpoints receive unconditional direct exceptions
+- RustDesk process rules enter an ordered sub-rule that proxies `admin.rustdesk.com` and `api.rustdesk.com` and routes remaining traffic `DIRECT` ahead of general service and QUIC reject rules, with `rs-ny.rustdesk.com` and `+.ts.net` in `fake-ip-filter`
 - encrypted DNS bootstrap, `fake-ip-range6`, closed LAN access, safe `sniffer` mode, global connection tuning, and explicit direct-exception/proxy DNS routes
 - non-China QUIC (`UDP/443`) reject placement, Bilibili PCDN precedence over `direct-cn-domain` and `bilibili-domain`, and China game download/game direct precedence over `Game`
 - cases in `tests/cases.yaml` reference valid rules in the full profile
@@ -246,7 +248,7 @@ Additional manual checks:
 Routing is intentionally ordered from specific to broad:
 
 1. private and explicit custom exceptions
-2. Parsec process routing by private/China/other destination IP
+2. Parsec and RustDesk process routing sub-rules
 3. ad blocking
 4. service-specific rules
 5. broad China domain/IP rules

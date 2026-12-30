@@ -270,6 +270,80 @@ function validateParsecRouting(output, profileName) {
   }
 }
 
+function validateRustDeskRouting(output, profileName) {
+  if (!/^find-process-mode: strict$/mu.test(output)) {
+    throw new Error(`${profileName}: RustDesk routing requires find-process-mode: strict`);
+  }
+
+  const subRulesSection = output.match(/^sub-rules:\n([\s\S]*?)^rules:/mu)?.[1] ?? "";
+  const rustdeskBlock = subRulesSection.match(/^  rustdesk-routing:\n((?:    - .+\n?)*)/mu)?.[1] ?? "";
+  const rustdeskRules = [...rustdeskBlock.matchAll(/^    - (.+)$/gmu)].map((match) => match[1]);
+  const expectedRustDeskRules = [
+    "DOMAIN,admin.rustdesk.com,PROXY",
+    "DOMAIN,api.rustdesk.com,PROXY",
+    "MATCH,DIRECT",
+  ];
+  if (rustdeskRules.join("\n") !== expectedRustDeskRules.join("\n")) {
+    throw new Error(
+      `${profileName}: rustdesk-routing must proxy admin/api.rustdesk.com and route all remaining traffic DIRECT`,
+    );
+  }
+
+  const rules = [...output.matchAll(/^  - ([A-Z-]+,[^\n]+)$/gmu)].map((match) => match[1].trim());
+  const directGlobalIndex = rules.indexOf("RULE-SET,direct-global-domain,DIRECT");
+  const firstGeneralServiceIndex = rules.indexOf("RULE-SET,category-ads-all,AdBlock");
+  const quicRule = "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn-domain),(RULE-SET,geolocation-cn),(RULE-SET,cn-ip,no-resolve)))))),REJECT";
+  const quicIndex = rules.indexOf(quicRule);
+  if (directGlobalIndex < 0 || firstGeneralServiceIndex < 0 || quicIndex < 0) {
+    throw new Error(`${profileName}: RustDesk routing anchor rules are missing`);
+  }
+  const processNames = ["rustdesk.exe", "rustdesk"];
+  for (const processName of processNames) {
+    const rule = `SUB-RULE,(PROCESS-NAME,${processName}),rustdesk-routing`;
+    const index = rules.indexOf(rule);
+    if (index < 0) {
+      throw new Error(`${profileName}: missing RustDesk process rule ${rule}`);
+    }
+    if (index <= directGlobalIndex || index >= firstGeneralServiceIndex || index >= quicIndex) {
+      throw new Error(
+        `${profileName}: ${rule} must follow direct exceptions and precede general service and QUIC reject rules`,
+      );
+    }
+  }
+
+  const fakeIpFilterBlock = output.match(/^  fake-ip-filter:\n((?:    - .+\n)+)/mu)?.[1] ?? "";
+  const fakeIpFilters = [...fakeIpFilterBlock.matchAll(/^    - "([^"]+)"$/gmu)].map((match) => match[1]);
+  for (const requiredFilter of ["+.ts.net", "rs-ny.rustdesk.com"]) {
+    if (!fakeIpFilters.includes(requiredFilter)) {
+      throw new Error(`${profileName}: fake-ip-filter is missing ${requiredFilter}`);
+    }
+  }
+  for (const forbiddenFilter of ["admin.rustdesk.com", "api.rustdesk.com", "*.rustdesk.com", "+.rustdesk.com"]) {
+    if (fakeIpFilters.includes(forbiddenFilter)) {
+      throw new Error(`${profileName}: fake-ip-filter must not include ${forbiddenFilter}`);
+    }
+  }
+
+  const providerBlocks = ruleProviderBlocks(output);
+  function domainMatches(pattern, domain) {
+    if (pattern.startsWith("*.")) return domain.endsWith(pattern.slice(1)) && domain !== pattern.slice(2);
+    if (pattern.startsWith("+.")) return domain === pattern.slice(2) || domain.endsWith(pattern.slice(1));
+    if (pattern.startsWith(".")) return domain === pattern.slice(1) || domain.endsWith(pattern);
+    return domain === pattern;
+  }
+
+  for (const providerName of ["direct-global-domain", "direct-cn-domain"]) {
+    const patterns = [
+      ...(providerBlocks.get(providerName) ?? "").matchAll(/^      - "([^"]+)"$/gmu),
+    ].map((match) => match[1]);
+    for (const domain of ["admin.rustdesk.com", "api.rustdesk.com"]) {
+      if (patterns.some((pattern) => domainMatches(pattern, domain))) {
+        throw new Error(`${profileName}: ${providerName} must not match RustDesk control-plane domain ${domain}`);
+      }
+    }
+  }
+}
+
 function validateProxyGroups(output, profileName) {
   const section = output.match(/^proxy-groups:\n([\s\S]*?)^rule-providers:/mu)?.[1] ?? "";
   const blocks = section.split(/(?=^  - name: )/mu).filter((block) => /^  - name: /mu.test(block));
@@ -647,6 +721,7 @@ function build(profile) {
   validateAnime1Routing(output, profile.name);
   validateRuleSafety(output, profile.name);
   validateParsecRouting(output, profile.name);
+  validateRustDeskRouting(output, profile.name);
   validateRuleMirror(output, profile.name);
   validateDnsPolicies(output, profile.name);
   validateEnhancements(output, profile.name);
